@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Academic CGPA Calculator</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            justify-content: center;
+            padding: 30px;
+            transition: 0.3s;
+        }
+
+        body.dark {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(18px);
+            border-radius: 25px;
+            padding: 30px;
+            color: white;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: 2rem;
+        }
+
+        .toggle {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .subject-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        input,
+        select {
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+        }
+
+        .btn {
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 12px;
+            width: 100%;
+        }
+
+        .primary {
+            background: #4ade80;
+        }
+
+        .secondary {
+            background: #60a5fa;
+        }
+
+        .danger {
+            background: #ef4444;
+        }
+
+        .result {
+            margin-top: 25px;
+            text-align: center;
+            padding: 20px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .footer a {
+            display: inline-block;
+            margin: 15px 0;
+            text-decoration: none;
+            color: white;
+            background: #111827;
+            padding: 12px 18px;
+            border-radius: 12px;
+        }
+
+        @media(max-width:700px) {
+            .subject-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<body>
+
+    <div class="container">
+
+        <div class="header">
+            <h1>🎓 Smart Academic CGPA Calculator</h1>
+            <button class="toggle" onclick="toggleTheme()">🌙 Toggle</button>
+        </div>
+
+        <div id="subjects"></div> 
+        <p style="
+        margin-top:10px;
+        margin-bottom:15px;
+        padding:12px;
+        border-radius:10px;
+        background:rgba(255,255,255,0.1);
+        font-size:14px;
+        ">
+            📌 Select grades according to your university grading system.
+            Example: O = 10, A+ = 9, A = 8, B+ = 7, B = 6, C = 5, F = 0.
+        </p>
+
+        <button class="btn secondary" onclick="addSubject()">
+            + Add Subject
+        </button>
+
+        <button class="btn primary" onclick="calculateCGPA()">
+            Calculate CGPA
+        </button>
+
+        <button class="btn danger" onclick="resetAll()">
+            Reset
+        </button> 
+        <div class="result" id="result">
+            Enter your subjects and calculate CGPA.
+        </div>
+        
+        <canvas id="gradeChart"></canvas>
+        <div class="footer">
+            <a href="https://digitalheroesco.com" target="_blank">
+                Built for Digital Heroes
+            </a>
+
+            <p><strong>Name:</strong> Aradhya Sharma</p>
+            <p><strong>Email:</strong> your-email@gmail.com</p>
+        </div>
+
+    </div>
+
+    <script>
+        const gradeMap = {
+            "O": 10,
+            "A+": 9,
+            "A": 8,
+            "B+": 7,
+            "B": 6,
+            "C": 5,
+            "F": 0
+        };
+
+        const subjectsDiv = document.getElementById("subjects");
+
+        function addSubject(name = "", grade = "A", credit = "") {
+            const div = document.createElement("div");
+            div.className = "subject-row";
+
+            div.innerHTML = `
+<select class="subject-select">
+    <option value="">Select Subject</option>
+    <option>Mathematics</option>
+    <option>Physics</option>
+    <option>Chemistry</option>
+    <option>Data Structures</option>
+    <option>Operating System</option>
+    <option>DBMS</option>
+    <option>Web Development</option>
+    <option>Artificial Intelligence</option>
+</select>
+
+<select>
+    <option ${grade === "O" ? "selected" : ""}>O</option>
+    <option ${grade === "A+" ? "selected" : ""}>A+</option>
+    <option ${grade === "A" ? "selected" : ""}>A</option>
+    <option ${grade === "B+" ? "selected" : ""}>B+</option>
+    <option ${grade === "B" ? "selected" : ""}>B</option>
+    <option ${grade === "C" ? "selected" : ""}>C</option>
+    <option ${grade === "F" ? "selected" : ""}>F</option>
+</select>
+
+<input type="number" placeholder="Credits" value="${credit}">
+`;
+    
+            subjectsDiv.appendChild(div);
+            saveData();
+        }
+          
+        function calculateCGPA() {   
+            let gradeCount = {
+                "O": 0,
+                "A+": 0,
+                "A": 0,
+                "B+": 0,
+                "B": 0,
+                "C": 0,
+                "F": 0
+            };
+            const rows = document.querySelectorAll(".subject-row");
+
+            let totalPoints = 0;
+            let totalCredits = 0;
+
+           rows.forEach(row => {
+                const selects = row.querySelectorAll("select");
+                const grade = selects[1].value;
+                const credit = parseFloat(row.querySelector('input[type="number"]').value);
+
+                gradeCount[grade]++;
+
+                if (!isNaN(credit)) {
+                    totalCredits += credit;
+                    totalPoints += gradeMap[grade] * credit;
+                }
+            });
+            if (totalCredits === 0) {
+                result.innerHTML = "Please enter valid credits.";
+                return;
+            }
+
+            let cgpa = (totalPoints / totalCredits).toFixed(2);
+            let percentage = (cgpa * 9.5).toFixed(2);
+
+            let msg = "📚 Needs Improvement";
+
+            if (cgpa >= 9) msg = "🌟 Excellent Performance!";
+            else if (cgpa >= 7.5) msg = "👏 Very Good Performance!";
+            else if (cgpa >= 6) msg = "👍 Good Performance!";
+
+            document.getElementById("result").innerHTML = ` 
+            
+<h2>CGPA: ${cgpa}</h2>
+<h3>Percentage: ${percentage}%</h3>
+<h3>Total Credits: ${totalCredits}</h3>
+<p>${msg}</p>
+`; 
+            const ctx = document.getElementById('gradeChart');
+
+            if (window.myChart) {
+                window.myChart.destroy();
+            }
+
+            window.myChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(gradeCount),
+                    datasets: [{
+                        data: Object.values(gradeCount)
+                    }]
+                }
+            });
+
+            saveData();
+        }
+
+        function resetAll() {
+            localStorage.removeItem("cgpaData");
+            location.reload();
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle("dark");
+        }
+
+        function saveData() {
+            let data = [];
+
+            document.querySelectorAll(".subject-row").forEach(row => {
+
+                const selects = row.querySelectorAll("select");
+
+                data.push({
+                    name: selects[0].value,
+                    grade: selects[1].value,
+                    credit: row.querySelector('input[type="number"]').value
+                });
+
+            });
+
+            localStorage.setItem("cgpaData", JSON.stringify(data));
+        }
+
+        function loadData() {
+            let data = JSON.parse(localStorage.getItem("cgpaData"));
+
+            if (data && data.length) {
+                data.forEach(item => {
+                    addSubject(item.name, item.grade, item.credit);
+                });
+            } else {
+                for (let i = 0; i < 5; i++) addSubject();
+            }
+        }
+
+        document.addEventListener("input", saveData);
+        loadData();
+    </script>
+
+</body>
+
+</html>
